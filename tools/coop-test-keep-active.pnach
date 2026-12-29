@@ -1,0 +1,5 @@
+gametitle=Mega Man X8 (SLES-52988) [co-op experiment]
+comment=TEST ONLY: tag switch (L2) brings in the partner without sending the active character away.
+// FUN_002328f0: nop the jalr to active->vtable+0x134 (exit) in both switch branches
+patch=1,EE,00232b70,word,00000000
+patch=1,EE,00233020,word,00000000

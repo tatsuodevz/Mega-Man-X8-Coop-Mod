@@ -1,0 +1,112 @@
+﻿MEGA MAN X8 CO-OP MOD
+(Português abaixo)
+
+=====================================================
+ ENGLISH
+=====================================================
+
+WHAT YOU NEED:
+- Your own copy of the European PS2 version of Mega Man X8
+  (SLES-52988). Other versions do not work. The game is not included.
+- The PCSX2 emulator, already working (tested on v1.7.5416).
+- Two controllers, to play with a friend.
+
+HOW TO INSTALL:
+1. Close the game.
+
+2. Open "Mega Man X8 Mods.exe".
+   Windows may show a warning because the program is not digitally
+   signed. If you got it from the mod's author, click "More info" and
+   then "Run anyway".
+
+3. Click "Choose PCSX2" and select pcsx2-qt.exe in your emulator's
+   folder.
+
+4. Click "Install mods".
+   If it says cheats are turned off, turn on Enable Cheats in PCSX2's
+   Emulation settings.
+
+5. Start the game in PCSX2.
+   The launcher should show "Connected" in green.
+
+CONTROLS:
+- In PCSX2, set one controller on Port 1 and the other on Port 2.
+- L2 (either controller): calls your partner into the stage.
+- L2 when your partner dies: brings them back with half health.
+- R3 (controller 1): pauses the game and frees the camera. R3 again
+  returns. In free camera: sticks fly and look, R1/L1 go up and down,
+  R2 is faster and L2 is slower.
+
+TURNING MODS ON AND OFF:
+Use the switches in the launcher. Changes apply instantly.
+
+IF IT DOES NOT WORK:
+- "The game is running without the mods": click Install mods and
+  restart the game. Also check that cheats are on in PCSX2.
+- "Not the European Mega Man X8": you have another version.
+- One controller moves both characters: in PCSX2, make sure the same
+  controller is not set on both ports.
+
+TO REMOVE:
+Turn everything off in the launcher. To delete it completely, close
+the game and delete SLES-52988_AA3F4F82.pnach from PCSX2's "cheats"
+folder.
+
+
+
+=====================================================
+ PORTUGUÊS
+=====================================================
+
+O QUE VOCÊ PRECISA:
+- Sua própria cópia do Mega Man X8 europeu de PS2 (SLES-52988).
+  Outras versões não funcionam. O mod não inclui o jogo.
+- O emulador PCSX2 já funcionando (testado na versão v1.7.5416).
+- Dois controles, para jogar em dupla.
+
+COMO INSTALAR:
+1. Feche o jogo.
+
+2. Abra o arquivo "Mega Man X8 Mods.exe".
+   O Windows pode mostrar um aviso, porque o programa não tem
+   assinatura digital. Se você baixou de quem fez o mod, clique em
+   "Mais informações" e depois em "Executar assim mesmo".
+
+3. Clique em "Escolher PCSX2" e selecione o pcsx2-qt.exe,
+   que fica na pasta do seu emulador.
+
+4. Clique em "Instalar mods".
+   Se aparecer um aviso sobre cheats desligados, ligue a opção de
+   cheats (Enable Cheats) nas configurações de Emulação do PCSX2.
+
+5. Abra o jogo pelo PCSX2.
+   O launcher deve mostrar "Conectado" em verde.
+
+CONTROLES:
+- No PCSX2, configure um controle na Porta 1 e o outro na Porta 2.
+- L2 (qualquer controle): chama o parceiro para a fase.
+- L2 quando o parceiro morre: ele volta com metade da vida.
+- R3 (controle 1): pausa o jogo e solta a câmera. R3 de novo volta.
+  Na câmera livre: analógicos voam e olham, R1/L1 sobe e desce,
+  R2 acelera e L2 deixa mais devagar.
+
+LIGAR E DESLIGAR:
+Use os botões do launcher. A mudança vale na hora, com o jogo aberto.
+
+SE NÃO FUNCIONAR:
+- "O jogo está aberto sem os mods": clique em Instalar mods e
+  reinicie o jogo. Veja também se os cheats estão ligados no PCSX2.
+
+- "Não é o Mega Man X8 europeu": a sua versão do jogo é outra.
+
+- Um controle move os dois personagens: no PCSX2, veja se o mesmo
+  controle não está configurado nas duas portas.
+
+PARA REMOVER:
+Desligue tudo no launcher. Para apagar de vez, feche o jogo e apague
+o arquivo SLES-52988_AA3F4F82.pnach da pasta "cheats" do PCSX2.
+
+-----------------------------------------------------
+Free fan project, not affiliated with Capcom.
+Projeto de fã, gratuito e sem ligação com a Capcom.
+Mega Man X8 (c) Capcom.

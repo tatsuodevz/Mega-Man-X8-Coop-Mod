@@ -1,0 +1,264 @@
+"""Mega Man X8 mods: window to switch the mods on and off while the game runs."""
+import os
+import sys
+import tkinter as tk
+from tkinter import filedialog, messagebox
+
+import core
+import modkit
+
+BG, TEXT, DIM, WARN = "#0b0c20", "#ffffff", "#c3cfe6", "#ffc857"
+LEFT, WIDTH, HEIGHT = 536, 1060, 680            # cards start / window size; the art is on the left
+CARD_H, STEP = 68, 74
+FONT = "Segoe UI"                               # negative sizes below are pixels
+STATES = {"closed": DIM, "waiting": DIM, "other": DIM, "nomods": WARN, "oldmods": WARN, "ok": "#5be584"}
+PT = {
+    "closed": "Jogo fechado. As escolhas valem quando ele abrir.",
+    "waiting": "PCSX2 aberto, esperando o jogo.",
+    "other": "PCSX2 aberto, mas não é o Mega Man X8 europeu (SLES-52988).",
+    "nomods": "O jogo está aberto sem os mods. Clique em Instalar e reinicie o jogo.",
+    "oldmods": "Os mods mudaram. Clique em Instalar e reinicie o jogo.",
+    "ok": "Conectado: as mudanças valem na hora.",
+    "install": "Instalar mods", "choose": "Escolher PCSX2", "folder": "Pasta de mods", "reload": "Recarregar",
+    "none": "ainda não escolhido", "pick": "Escolha o pcsx2-qt.exe",
+    "bad": "Erro em um mod", "bad_text": "Nada mudou. Corrija o arquivo e recarregue.",
+    "nosave": "Não consegui salvar", "noinstall": "Não consegui instalar", "done": "Pronto",
+    "done_text": "Mods instalados em:\n{}\n\nSe o jogo estiver aberto, reinicie.",
+    "backup": "Já existia outro arquivo de cheats. Guardei uma cópia em:\n{}",
+    "cheats": "Falta um passo: os cheats estão desligados no PCSX2. Ligue em Configurações > Emulação, "
+              "opção de cheats (Enable Cheats).",
+}
+EN = {
+    "closed": "Game closed. Your choices apply when it opens.",
+    "waiting": "PCSX2 is open, waiting for the game.",
+    "other": "PCSX2 is open, but this is not the European Mega Man X8 (SLES-52988).",
+    "nomods": "The game is running without the mods. Click Install, then restart the game.",
+    "oldmods": "The mods have changed. Click Install, then restart the game.",
+    "ok": "Connected: changes apply instantly.",
+    "install": "Install mods", "choose": "Choose PCSX2", "folder": "Mods folder", "reload": "Reload",
+    "none": "not chosen yet", "pick": "Choose pcsx2-qt.exe",
+    "bad": "Error in a mod", "bad_text": "Nothing changed. Fix the file and reload.",
+    "nosave": "Could not save", "noinstall": "Could not install", "done": "Done",
+    "done_text": "Mods installed in:\n{}\n\nIf the game is running, restart it.",
+    "backup": "Another cheat file was already there. A copy was kept in:\n{}",
+    "cheats": "One step left: cheats are turned off in PCSX2. Turn on Enable Cheats in "
+              "Settings > Emulation.",
+}
+
+
+def language(saved):
+    """--pt or --en on the command line, then the saved choice, then Windows' own language."""
+    for x in ("pt", "en"):
+        if "--" + x in sys.argv:
+            return x
+    return saved or ("pt" if core.ctypes.windll.kernel32.GetUserDefaultUILanguage() & 0x3FF == 0x16 else "en")
+
+
+T = {}                                          # the texts on screen: PT or EN
+
+
+class Switch:
+    """One mod: a card on the canvas with its on/off button."""
+
+    def __init__(self, app, mod, y, on):
+        self.app, self.on = app, on
+        c, x = app.canvas, LEFT
+        c.create_image(x, y, image=app.pic["card"], anchor="nw", tags="card")
+        c.create_text(x + 16, y + 9, text=mod["name" + app.suffix], fill=TEXT, font=(FONT, -16, "bold"), anchor="nw",
+                      tags="card")
+        c.create_text(x + 16, y + 31, text=mod["desc" + app.suffix], fill=DIM, font=(FONT, -12), anchor="nw", width=400,
+                      tags="card")
+        self.item = c.create_image(x + 432, y + 20, anchor="nw", tags="card")
+        app.clickable((x, y, x + 500, y + CARD_H), self.flip, "card")
+        self.draw()
+
+    def flip(self):
+        self.on = not self.on
+        self.draw()
+        self.app.changed()
+
+    def draw(self):
+        self.app.canvas.itemconfig(self.item, image=self.app.pic["on" if self.on else "off"])
+
+
+class App(tk.Tk):
+    def __init__(self):
+        super().__init__()
+        self.title("Mega Man X8 - Mods")
+        self.configure(bg=BG)
+        self.resizable(False, False)
+        self.iconbitmap(default=os.path.join(core.ASSETS, "icon.ico"))
+        self.cfg = core.load_config()
+        self.set_language(language(self.cfg["lang"]))
+        self.switches = {}
+        self.built = {"toggles": [], "words": [], "build": 0}
+        self.pic = {n: tk.PhotoImage(file=os.path.join(core.ASSETS, n + ".png"))
+                    for n in ("bg", "card", "on", "off", "btn", "btn_main")}
+
+        c = self.canvas = tk.Canvas(self, width=WIDTH, height=HEIGHT, bg=BG, highlightthickness=0,
+                                    takefocus=1)
+        c.pack()
+        c.create_image(0, 0, image=self.pic["bg"], anchor="nw")
+        c.create_text(LEFT, 22, text="MEGA MAN X8  |  MODS", fill=TEXT, font=(FONT, -28, "bold"), anchor="nw")
+        self.status = c.create_text(LEFT, 64, font=(FONT, -14, "bold"), anchor="nw", width=500)
+        self.where = c.create_text(LEFT, 0, fill=DIM, font=(FONT, -12), anchor="nw", width=500, tags="foot")
+        self.targets = []                       # (tag, box, action): what a click or the keyboard reaches
+        self.cursor = -1
+        self.ring = c.create_rectangle(0, 0, 0, 0, outline="", width=2)
+        c.bind("<Button-1>", self.click)
+        c.bind("<Motion>", lambda e: c.config(cursor="hand2" if self.at(e) else ""))
+        for key, step in (("<Tab>", 1), ("<Down>", 1), ("<Shift-Tab>", -1), ("<Up>", -1)):
+            c.bind(key, lambda _, s=step: self.move(s))
+        for key in ("<space>", "<Return>"):
+            c.bind(key, lambda _: self.cursor >= 0 and self.targets[self.cursor][2]())
+        c.focus_set()
+
+        self.watcher = core.Watcher(self.built, self.cfg["off"])
+        self.reload()
+        self.watcher.start()
+        self.protocol("WM_DELETE_WINDOW", self.close)
+        self.tick()
+
+    def set_language(self, lang):
+        self.lang, self.suffix = lang, "" if lang == "pt" else "_en"
+        T.update(PT if lang == "pt" else EN)
+
+    def swap_language(self):
+        self.set_language("en" if self.lang == "pt" else "pt")
+        self.cfg["lang"], off = self.lang, self.off()
+        self.show(off)
+        try:
+            core.save_config(self.cfg)
+        except OSError as e:
+            messagebox.showerror(T["nosave"], str(e))
+
+    def language_button(self):
+        x, y = LEFT + 381, 22
+        c = self.canvas
+        c.create_image(x, y, image=self.pic["btn"], anchor="nw", tags="button")
+        for dx, text, on in ((36, "PT", self.lang == "pt"), (59, "|", False), (83, "EN", self.lang == "en")):
+            c.create_text(x + dx, y + 18, text=text, fill="#2ec4ff" if on else DIM,
+                          font=(FONT, -14, "bold" if on else "normal"), tags="button")
+        self.clickable((x, y, x + 119, y + 36), self.swap_language, "button")
+
+    def clickable(self, box, action, tag):
+        self.targets.append((tag, box, action))
+
+    def at(self, e):
+        for t in self.targets:
+            x0, y0, x1, y1 = t[1]
+            if x0 <= e.x <= x1 and y0 <= e.y <= y1:
+                return t
+        return None
+
+    def click(self, e):
+        self.cursor = -1
+        self.canvas.itemconfig(self.ring, outline="")
+        t = self.at(e)
+        if t:
+            t[2]()
+
+    def move(self, step):
+        n = len(self.targets)
+        self.cursor = (self.cursor + step) % n if self.cursor >= 0 else (0 if step > 0 else n - 1)
+        x0, y0, x1, y1 = self.targets[self.cursor][1]
+        self.canvas.coords(self.ring, x0 - 2, y0 - 2, x1 + 2, y1 + 2)
+        self.canvas.itemconfig(self.ring, outline=TEXT)
+        self.canvas.tag_raise(self.ring)
+        return "break"
+
+    def footer(self, y):
+        """Path of PCSX2 and the buttons, under the last card."""
+        c = self.canvas
+        c.coords(self.where, LEFT, y)
+        c.delete("button")
+        for i, (text, cmd) in enumerate(((T["install"], self.install), (T["choose"], self.choose),
+                                         (T["folder"], lambda: os.startfile(core.MODS)),
+                                         (T["reload"], self.reload))):
+            x, top = LEFT + 127 * i, y + 40
+            c.create_image(x, top, image=self.pic["btn" if i else "btn_main"], anchor="nw", tags="button")
+            c.create_text(x + 59, top + 18, text=text, fill=TEXT if i else BG, font=(FONT, -13, "bold"),
+                          tags="button")
+            self.clickable((x, top, x + 119, top + 36), cmd, "button")
+        c.config(height=max(HEIGHT, y + 96))
+
+    def off(self):
+        # keep choices about mods that are not in the folder right now
+        known = {t["id"] for t in self.built["toggles"]}
+        return sorted({i for i, s in self.switches.items() if not s.on}
+                      | (set(self.cfg["off"]) - known))
+
+    def reload(self):
+        try:
+            self.built = modkit.build(core.MODS)
+        except (modkit.ModError, OSError, ValueError, KeyError, IndexError) as e:
+            messagebox.showerror(T["bad"], f"{T['bad_text']}\n\n{e}")
+            return
+        self.show(self.cfg["off"])
+        self.watcher.set(built=self.built, off=self.off())
+
+    def show(self, off):
+        """Draw the cards and buttons in the current language."""
+        self.canvas.delete("card")
+        self.canvas.itemconfig(self.ring, outline="")
+        self.switches, self.targets, self.cursor = {}, [], -1
+        y = 96
+        for t in self.built["toggles"]:
+            self.switches[t["id"]] = Switch(self, t, y, t["id"] not in off)
+            y += STEP
+        self.footer(y + 8)
+        self.language_button()
+
+    def changed(self):
+        self.cfg["off"] = self.off()
+        self.watcher.set(off=self.cfg["off"])
+        try:
+            core.save_config(self.cfg)
+            # same choice next time the game starts, even without the launcher
+            if self.cfg["pcsx2"]:
+                path = os.path.join(core.pcsx2_folders(self.cfg["pcsx2"])[0], core.PNACH)
+                if core.is_ours(path):
+                    core.write_pnach(path, self.built, self.cfg["off"])
+        except OSError as e:
+            messagebox.showerror(T["nosave"], str(e))
+
+    def choose(self):
+        p = filedialog.askopenfilename(title=T["pick"],
+                                       filetypes=[("PCSX2", "pcsx2*.exe")])
+        if p:
+            self.cfg["pcsx2"] = os.path.normpath(p)
+            core.save_config(self.cfg)
+        return bool(p)
+
+    def install(self):
+        if not self.cfg["pcsx2"] and self.watcher.exe:
+            self.cfg["pcsx2"] = self.watcher.exe
+        if not os.path.isfile(self.cfg["pcsx2"]) and not self.choose():
+            return
+        try:
+            path, backup = core.install(self.cfg["pcsx2"], self.built, self.off())
+            core.save_config(self.cfg)
+        except OSError as e:
+            messagebox.showerror(T["noinstall"], str(e))
+            return
+        msg = T["done_text"].format(path)
+        if backup:
+            msg += "\n\n" + T["backup"].format(backup)
+        if core.pcsx2_folders(self.cfg["pcsx2"])[1] is not True:
+            msg += "\n\n" + T["cheats"]
+        messagebox.showinfo(T["done"], msg)
+
+    def tick(self):
+        color, text = STATES[self.watcher.state], T[self.watcher.state]
+        self.canvas.itemconfig(self.status, text="●  " + text, fill=color)
+        self.canvas.itemconfig(self.where, text="PCSX2: " + (self.cfg["pcsx2"] or T["none"]))
+        self.after(200, self.tick)
+
+    def close(self):
+        self.watcher.stop.set()
+        self.watcher.join(2)
+        self.destroy()
+
+
+if __name__ == "__main__":
+    App().mainloop()
