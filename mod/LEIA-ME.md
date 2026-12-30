@@ -4,7 +4,7 @@ Só para a versão europeia **SLES-52988** (CRC AA3F4F82) no PCSX2. Não inclui 
 
 ## Com o launcher (recomendado)
 
-1. Abra `Mega Man X8 Mods.exe`. Não precisa instalar nada.
+1. Abra `Mega-Man X8 Mod Manager.exe`. Não precisa instalar nada.
 2. Clique em **Escolher PCSX2** e aponte para o `pcsx2-qt.exe` que você usa.
 3. Clique em **Instalar mods**. Se já houver um arquivo de cheats, ele guarda uma cópia.
 4. Ligue os cheats nas configurações do PCSX2 e reinicie o jogo.

@@ -13,7 +13,7 @@ WHAT YOU NEED:
 HOW TO INSTALL:
 1. Close the game.
 
-2. Open "Mega Man X8 Mods.exe".
+2. Open "Mega-Man X8 Mod Manager.exe".
    Windows may show a warning because the program is not digitally
    signed. If you got it from the mod's author, click "More info" and
    then "Run anyway".
@@ -46,6 +46,11 @@ IF IT DOES NOT WORK:
 - One controller moves both characters: in PCSX2, make sure the same
   controller is not set on both ports.
 
+NEW VERSIONS:
+The launcher tells you when there is a new version. Click the notice,
+download the .zip, close the launcher and replace the old .exe. Then
+open it, click "Install mods" and restart the game.
+
 TO REMOVE:
 Turn everything off in the launcher. To delete it completely, close
 the game and delete SLES-52988_AA3F4F82.pnach from PCSX2's "cheats"
@@ -66,7 +71,7 @@ O QUE VOCÊ PRECISA:
 COMO INSTALAR:
 1. Feche o jogo.
 
-2. Abra o arquivo "Mega Man X8 Mods.exe".
+2. Abra o arquivo "Mega-Man X8 Mod Manager.exe".
    O Windows pode mostrar um aviso, porque o programa não tem
    assinatura digital. Se você baixou de quem fez o mod, clique em
    "Mais informações" e depois em "Executar assim mesmo".
@@ -100,6 +105,11 @@ SE NÃO FUNCIONAR:
 
 - Um controle move os dois personagens: no PCSX2, veja se o mesmo
   controle não está configurado nas duas portas.
+
+VERSÕES NOVAS:
+O launcher avisa quando sai uma versão nova. Clique no aviso, baixe o
+.zip, feche o launcher e troque o .exe antigo pelo novo. Depois abra,
+clique em "Instalar mods" e reinicie o jogo.
 
 PARA REMOVER:
 Desligue tudo no launcher. Para apagar de vez, feche o jogo e apague

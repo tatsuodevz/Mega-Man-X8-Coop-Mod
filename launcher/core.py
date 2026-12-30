@@ -1,6 +1,7 @@
 """Launcher logic without the window: settings, installing the patch, live switches."""
 import ctypes
 import ctypes.wintypes as wt
+import filecmp
 import json
 import os
 import shutil
@@ -15,14 +16,40 @@ ASSETS = os.path.join(HERE, "assets")
 sys.path[:0] = [HERE, os.path.join(ROOT, "bridge")]
 import modkit  # noqa: E402
 import procmem  # noqa: E402
+import update  # noqa: E402
 
 MODS = os.path.join(ROOT, "mods")
-if EXE and not os.path.isdir(MODS):             # the .exe alone in a folder: unpack its own copy
-    try:
-        shutil.copytree(os.path.join(HERE, "mods"), MODS)
-    except OSError:
-        MODS = os.path.join(HERE, "mods")
 _dev = os.path.join(ROOT, "launcher")
+
+
+def unpack_mods(src, dst, version):
+    """Put this version's mods in dst, once per version. A file that was different is kept as .bak."""
+    mark = os.path.join(dst, "version.txt")
+    old = "old"
+    if os.path.isfile(mark):
+        with open(mark, encoding="utf-8", errors="replace") as f:
+            old = "".join(x for x in f.read(20) if x.isalnum() or x == ".") or "old"
+    if old == version:
+        return
+    os.makedirs(dst, exist_ok=True)
+    for name in os.listdir(src):
+        a, b = os.path.join(src, name), os.path.join(dst, name)
+        if os.path.exists(b):
+            if filecmp.cmp(a, b, shallow=False):
+                continue
+            os.replace(b, f"{b}.{old}.bak")
+        shutil.copyfile(a, b)
+    with open(mark, "w", encoding="utf-8") as f:
+        f.write(version)
+
+
+if EXE and not os.path.isdir(_dev):             # not in the source folder, where mods are edited by hand
+    try:
+        unpack_mods(os.path.join(HERE, "mods"), MODS, update.VERSION)
+    except OSError:
+        pass
+if EXE and not os.path.isdir(MODS):             # read-only folder: use the copy inside the .exe
+    MODS = os.path.join(HERE, "mods")
 CONFIG = os.path.join(_dev if os.path.isdir(_dev) else ROOT, "config.json")
 PNACH = modkit.SERIAL + ".pnach"
 # instructions of the game that no mod changes: proof that this exact version is running

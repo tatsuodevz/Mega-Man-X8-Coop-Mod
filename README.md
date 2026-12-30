@@ -7,7 +7,7 @@ Two-player co-op for Mega Man X8 on PS2, running on the PCSX2 emulator. Free, fa
 - **L2** calls your partner and revives them with half health
 - **Infinite Retry Chips**
 - **Free camera:** R3 pauses the game and lets you fly around the stage
-- **Launcher** in English and Portuguese to turn each mod on and off while you play
+- **Launcher** in English and Portuguese to turn each mod on and off while you play, with a notice when a new version is out
 
 You need your own copy of the European version (SLES-52988) and PCSX2 (tested on v1.7.5416). The game is not included. Not every stage has been tested yet.
 
@@ -20,13 +20,13 @@ The launcher is written in Python and all of its code is in this repository. It:
 - reads and writes the memory of a running PCSX2 (`bridge/procmem.py`), to flip the mod switches
 - writes one cheat file, `SLES-52988_AA3F4F82.pnach`, in PCSX2's cheats folder, and keeps a copy of any other file it finds there with that name
 - creates `config.json` and a `mods` folder next to itself, and temporary files while it is open
-- never connects to the internet
+- when it opens, asks GitHub for the number of the latest version (`launcher/update.py`). It sends nothing about you, and it never downloads or installs anything: if there is a new version, it shows a notice that opens this project's Releases page
 
 Antivirus programs may still flag it: the .exe is not digitally signed, it is packed with PyInstaller, and it touches another program's memory. If you prefer, build it yourself.
 
-SHA-256 of the released `Mega Man X8 Mods.exe`:
+SHA-256 of the released `Mega-Man X8 Mod Manager.exe`:
 
-    d718aa7ff612a9e58ad7b2a721a2937be997991c4dfbaf75ae4490c589804b9f
+    ad3fd60b03a1858b0048a8747a325479f322e3149831b623e2b7ebd76cbce937
 
 ## Build it yourself
 
@@ -55,7 +55,7 @@ Co-op para dois jogadores no Mega Man X8 de PS2, no emulador PCSX2. Gratuito, fe
 
 **Para instalar,** baixe o .zip na página Releases e siga o `HOW TO INSTALL - COMO INSTALAR.txt`. Você precisa da sua própria cópia da versão europeia (SLES-52988).
 
-**É seguro?** Todo o código do launcher está aqui. Ele lê e altera a memória do PCSX2 aberto, grava um arquivo de cheats na pasta do PCSX2 e cria um `config.json` e a pasta `mods` ao lado dele. Ele nunca acessa a internet. O antivírus ainda pode reclamar, porque o .exe não tem assinatura digital e mexe na memória de outro programa. Se preferir, gere o seu próprio .exe com os comandos acima.
+**É seguro?** Todo o código do launcher está aqui. Ele lê e altera a memória do PCSX2 aberto, grava um arquivo de cheats na pasta do PCSX2 e cria um `config.json` e a pasta `mods` ao lado dele. Ao abrir, ele só pergunta ao GitHub qual é a versão mais nova. Não envia nada sobre você e não baixa nada sozinho: se houver versão nova, mostra um aviso que abre a página de download. O antivírus ainda pode reclamar, porque o .exe não tem assinatura digital e mexe na memória de outro programa. Se preferir, gere o seu próprio .exe com os comandos acima.
 
 ## License and credits
 

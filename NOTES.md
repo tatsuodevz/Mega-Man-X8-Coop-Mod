@@ -257,6 +257,11 @@ Other regions not checked: NTSC-U, NTSC-J (Rockman X8). Addresses below are for 
 
    - Not tested: a Windows set to another language, another PC, other Windows versions, display scaling above 100%, antivirus.
 
+15. **Update notice (2026-12-29, launcher 1.1).** `launcher/update.py` reads the address GitHub gives for
+   the latest release; its tag must be the new `VERSION`, or nobody is told. The packed .exe also puts
+   its own mods in `mods` once per version (`mods/version.txt`); a file that was different is kept as .bak.
+   To release: change `VERSION`, build, publish a GitHub release whose tag is the same number.
+
 ## Derived (reasoning, not tested)
 
 - Overlapping characters are pushed apart to 0.989 units (seen once): probably body collision.

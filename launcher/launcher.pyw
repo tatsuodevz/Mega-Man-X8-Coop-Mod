@@ -1,4 +1,4 @@
-"""Mega Man X8 mods: window to switch the mods on and off while the game runs."""
+"""Mega-Man X8 Mod Manager: window to switch the mods on and off while the game runs."""
 import os
 import sys
 import tkinter as tk
@@ -6,7 +6,9 @@ from tkinter import filedialog, messagebox
 
 import core
 import modkit
+import update
 
+NAME, AUTHOR = "Mega-Man X8 Mod Manager", "by TatsuoDev"
 BG, TEXT, DIM, WARN = "#0b0c20", "#ffffff", "#c3cfe6", "#ffc857"
 LEFT, WIDTH, HEIGHT = 536, 1060, 680            # cards start / window size; the art is on the left
 CARD_H, STEP = 68, 74
@@ -27,6 +29,7 @@ PT = {
     "backup": "Já existia outro arquivo de cheats. Guardei uma cópia em:\n{}",
     "cheats": "Falta um passo: os cheats estão desligados no PCSX2. Ligue em Configurações > Emulação, "
               "opção de cheats (Enable Cheats).",
+    "update": "Nova versão {} disponível! Clique aqui para baixar.",
 }
 EN = {
     "closed": "Game closed. Your choices apply when it opens.",
@@ -43,6 +46,7 @@ EN = {
     "backup": "Another cheat file was already there. A copy was kept in:\n{}",
     "cheats": "One step left: cheats are turned off in PCSX2. Turn on Enable Cheats in "
               "Settings > Emulation.",
+    "update": "New version {} available! Click here to download.",
 }
 
 
@@ -84,7 +88,7 @@ class Switch:
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title("Mega Man X8 - Mods")
+        self.title(NAME)
         self.configure(bg=BG)
         self.resizable(False, False)
         self.iconbitmap(default=os.path.join(core.ASSETS, "icon.ico"))
@@ -99,8 +103,12 @@ class App(tk.Tk):
                                     takefocus=1)
         c.pack()
         c.create_image(0, 0, image=self.pic["bg"], anchor="nw")
-        c.create_text(LEFT, 22, text="MEGA MAN X8  |  MODS", fill=TEXT, font=(FONT, -28, "bold"), anchor="nw")
-        self.status = c.create_text(LEFT, 64, font=(FONT, -14, "bold"), anchor="nw", width=500)
+        c.create_text(LEFT, 10, text=NAME, fill=TEXT, font=(FONT, -26, "bold"), anchor="nw", tags="title")
+        c.create_text(LEFT + 1, 46, text=AUTHOR, fill="#2ec4ff", font=(FONT, -14, "bold"), anchor="nw", tags="author")
+        for d, color in ((1, BG), (0, TEXT)):   # dark copy behind, to read well over the art
+            c.create_text(12 + d, HEIGHT - 10 + d, text="v" + update.VERSION, fill=color, font=(FONT, -14, "bold"),
+                          anchor="sw", tags="version")
+        self.status = c.create_text(LEFT, 74, font=(FONT, -14, "bold"), anchor="nw", width=500)
         self.where = c.create_text(LEFT, 0, fill=DIM, font=(FONT, -12), anchor="nw", width=500, tags="foot")
         self.targets = []                       # (tag, box, action): what a click or the keyboard reaches
         self.cursor = -1
@@ -113,6 +121,8 @@ class App(tk.Tk):
             c.bind(key, lambda _: self.cursor >= 0 and self.targets[self.cursor][2]())
         c.focus_set()
 
+        self.update, self.checker = "", update.Checker()
+        self.checker.start()
         self.watcher = core.Watcher(self.built, self.cfg["off"])
         self.reload()
         self.watcher.start()
@@ -180,7 +190,13 @@ class App(tk.Tk):
             c.create_text(x + 59, top + 18, text=text, fill=TEXT if i else BG, font=(FONT, -13, "bold"),
                           tags="button")
             self.clickable((x, top, x + 119, top + 36), cmd, "button")
-        c.config(height=max(HEIGHT, y + 96))
+        if self.update:
+            box = (LEFT, y + 82, LEFT + 500, y + 106)
+            c.create_rectangle(*box, fill=WARN, outline="", tags="button")
+            c.create_text(LEFT + 250, y + 94, text=T["update"].format(self.update), fill=BG, font=(FONT, -13, "bold"),
+                          tags="button")
+            self.clickable(box, lambda: os.startfile(update.PAGE), "button")
+        c.config(height=max(HEIGHT, y + 110))
 
     def off(self):
         # keep choices about mods that are not in the folder right now
@@ -202,7 +218,7 @@ class App(tk.Tk):
         self.canvas.delete("card")
         self.canvas.itemconfig(self.ring, outline="")
         self.switches, self.targets, self.cursor = {}, [], -1
-        y = 96
+        y = 118
         for t in self.built["toggles"]:
             self.switches[t["id"]] = Switch(self, t, y, t["id"] not in off)
             y += STEP
@@ -252,6 +268,9 @@ class App(tk.Tk):
         color, text = STATES[self.watcher.state], T[self.watcher.state]
         self.canvas.itemconfig(self.status, text="●  " + text, fill=color)
         self.canvas.itemconfig(self.where, text="PCSX2: " + (self.cfg["pcsx2"] or T["none"]))
+        if self.checker.found != self.update:
+            self.update = self.checker.found
+            self.show(self.off())
         self.after(200, self.tick)
 
     def close(self):
