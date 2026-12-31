@@ -61,9 +61,10 @@ def load_config():
         with open(CONFIG, encoding="utf-8") as f:
             c = json.load(f)
         lang = c.get("lang") if c.get("lang") in ("pt", "en") else ""
-        return {"pcsx2": str(c.get("pcsx2", "")), "off": [str(x) for x in c.get("off", [])], "lang": lang}
+        return {"pcsx2": str(c.get("pcsx2", "")), "off": [str(x) for x in c.get("off", [])], "lang": lang,
+                "seen": str(c.get("seen", ""))}   # version whose news the player has read
     except (OSError, ValueError, AttributeError, TypeError):
-        return {"pcsx2": "", "off": [], "lang": ""}      # no language: follow Windows
+        return {"pcsx2": "", "off": [], "lang": "", "seen": ""}      # no language: follow Windows
 
 
 def save_config(c):

@@ -32,6 +32,11 @@ CONTROLS:
 - In PCSX2, set one controller on Port 1 and the other on Port 2.
 - L2 (either controller): calls your partner into the stage.
 - L2 when your partner dies: brings them back with half health.
+- L2 when an enemy grabs one of you: the other player sets them free,
+  and both keep their own character.
+- Hold L2 for 1 second with both on the field: trade characters.
+- Bike and flying stages: L2 brings a second vehicle for the partner.
+- Ride Armor: step on it to get in. Up + jump gets you out.
 - R3 (controller 1): pauses the game and frees the camera. R3 again
   returns. In free camera: sticks fly and look, R1/L1 go up and down,
   R2 is faster and L2 is slower.
@@ -47,9 +52,9 @@ IF IT DOES NOT WORK:
   controller is not set on both ports.
 
 NEW VERSIONS:
-The launcher tells you when there is a new version. Click the notice,
-download the .zip, close the launcher and replace the old .exe. Then
-open it, click "Install mods" and restart the game.
+The launcher tells you when there is a new version. Click the notice:
+it downloads the new version and reopens by itself. Then click
+"Install mods" and restart the game.
 
 TO REMOVE:
 Turn everything off in the launcher. To delete it completely, close
@@ -90,6 +95,11 @@ CONTROLES:
 - No PCSX2, configure um controle na Porta 1 e o outro na Porta 2.
 - L2 (qualquer controle): chama o parceiro para a fase.
 - L2 quando o parceiro morre: ele volta com metade da vida.
+- L2 quando um inimigo agarra um de vocês: o outro jogador solta, e
+  cada um continua com o seu personagem.
+- Segurar L2 por 1 segundo com os dois em campo: troca os personagens.
+- Fases de moto e de nave: L2 traz um segundo veículo para o parceiro.
+- Ride Armor: pule em cima para entrar. Cima + pulo faz sair.
 - R3 (controle 1): pausa o jogo e solta a câmera. R3 de novo volta.
   Na câmera livre: analógicos voam e olham, R1/L1 sobe e desce,
   R2 acelera e L2 deixa mais devagar.
@@ -107,9 +117,9 @@ SE NÃO FUNCIONAR:
   controle não está configurado nas duas portas.
 
 VERSÕES NOVAS:
-O launcher avisa quando sai uma versão nova. Clique no aviso, baixe o
-.zip, feche o launcher e troque o .exe antigo pelo novo. Depois abra,
-clique em "Instalar mods" e reinicie o jogo.
+O launcher avisa quando sai uma versão nova. Clique no aviso: ele
+baixa a versão nova e reabre sozinho. Depois clique em "Instalar
+mods" e reinicie o jogo.
 
 PARA REMOVER:
 Desligue tudo no launcher. Para apagar de vez, feche o jogo e apague

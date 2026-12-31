@@ -14,6 +14,7 @@ Cada arquivo `.mod` desta pasta vira parte do patch. Exemplo pequeno: `retry.mod
         nop
     @at 0x123456           instruções gravadas por cima das do jogo
         jal  NOME
+        word NOME          grava o endereço de uma rotina (ou um número) numa tabela do jogo
 
 - Desligado, o mod deve refazer o que o jogo fazia naquele ponto.
 - `#` começa um comentário. As instruções aceitas estão em `launcher/modkit.py`.

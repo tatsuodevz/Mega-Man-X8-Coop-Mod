@@ -6,6 +6,7 @@ from tkinter import filedialog, messagebox
 
 import core
 import modkit
+import news
 import update
 
 NAME, AUTHOR = "Mega-Man X8 Mod Manager", "by TatsuoDev"
@@ -29,7 +30,11 @@ PT = {
     "backup": "Já existia outro arquivo de cheats. Guardei uma cópia em:\n{}",
     "cheats": "Falta um passo: os cheats estão desligados no PCSX2. Ligue em Configurações > Emulação, "
               "opção de cheats (Enable Cheats).",
-    "update": "Nova versão {} disponível! Clique aqui para baixar.",
+    "update": "Nova versão {} disponível! Clique aqui para atualizar.",
+    "busy": "Baixando a versão {}: {}%. O launcher vai reabrir sozinho.",
+    "noupdate": "Não consegui atualizar", "noupdate_text": "Nada mudou no seu launcher. Vou abrir a página para você baixar.",
+    "news": "Novidades da versão {}", "gotit": "Entendi",
+    "news_foot": "Para valer no jogo: clique em Instalar mods e reinicie o jogo.",
 }
 EN = {
     "closed": "Game closed. Your choices apply when it opens.",
@@ -46,7 +51,11 @@ EN = {
     "backup": "Another cheat file was already there. A copy was kept in:\n{}",
     "cheats": "One step left: cheats are turned off in PCSX2. Turn on Enable Cheats in "
               "Settings > Emulation.",
-    "update": "New version {} available! Click here to download.",
+    "update": "New version {} available! Click here to update.",
+    "busy": "Downloading version {}: {}%. The launcher will reopen by itself.",
+    "noupdate": "Could not update", "noupdate_text": "Your launcher was not changed. The download page will open now.",
+    "news": "What's new in version {}", "gotit": "Got it",
+    "news_foot": "To use this in the game: click Install mods, then restart the game.",
 }
 
 
@@ -95,6 +104,7 @@ class App(tk.Tk):
         self.cfg = core.load_config()
         self.set_language(language(self.cfg["lang"]))
         self.switches = {}
+        self.reading = update.VERSION in news.NEWS and self.cfg["seen"] != update.VERSION   # news on screen
         self.built = {"toggles": [], "words": [], "build": 0}
         self.pic = {n: tk.PhotoImage(file=os.path.join(core.ASSETS, n + ".png"))
                     for n in ("bg", "card", "on", "off", "btn", "btn_main")}
@@ -119,9 +129,12 @@ class App(tk.Tk):
             c.bind(key, lambda _, s=step: self.move(s))
         for key in ("<space>", "<Return>"):
             c.bind(key, lambda _: self.cursor >= 0 and self.targets[self.cursor][2]())
+        c.bind("<Escape>", lambda _: self.reading and self.close_news())
         c.focus_set()
 
-        self.update, self.checker = "", update.Checker()
+        self.update, self.checker, self.updater = "", update.Checker(), None
+        if core.EXE:
+            update.clean_up(sys.executable)
         self.checker.start()
         self.watcher = core.Watcher(self.built, self.cfg["off"])
         self.reload()
@@ -150,6 +163,39 @@ class App(tk.Tk):
             c.create_text(x + dx, y + 18, text=text, fill="#2ec4ff" if on else DIM,
                           font=(FONT, -14, "bold" if on else "normal"), tags="button")
         self.clickable((x, y, x + 119, y + 36), self.swap_language, "button")
+
+    def open_news(self):
+        self.reading = True
+        self.show(self.off())
+
+    def close_news(self):
+        self.reading, self.cfg["seen"] = False, update.VERSION
+        self.show(self.off())
+        try:
+            core.save_config(self.cfg)
+        except OSError:
+            pass                                # it only means the news show up again next time
+
+    def news_panel(self):
+        """What this version brings, over the cards. Only its button and the language work meanwhile."""
+        c, x, bottom = self.canvas, LEFT, HEIGHT - 3
+        self.targets = []
+        c.create_rectangle(x, 104, x + 500, bottom, fill="#12142e", outline="#2ec4ff", width=2, tags="news")
+        c.create_text(x + 24, 124, text=T["news"].format(update.VERSION), fill=TEXT, font=(FONT, -22, "bold"),
+                      anchor="nw", tags="news")
+        items = news.NEWS[update.VERSION][self.lang]
+        y, step = 170, min(100, 396 // len(items))      # five items is the most that fits
+        for title, text in items:
+            c.create_rectangle(x + 24, y + 3, x + 28, y + 66, fill="#2ec4ff", outline="", tags="news")
+            c.create_text(x + 42, y, text=title, fill="#2ec4ff", font=(FONT, -17, "bold"), anchor="nw", tags="news")
+            c.create_text(x + 42, y + 27, text=text, fill=TEXT, font=(FONT, -14), anchor="nw", width=430, tags="news")
+            y += step
+        c.create_text(x + 24, bottom - 104, text=T["news_foot"], fill=WARN, font=(FONT, -14, "bold"), anchor="nw",
+                      width=452, tags="news")
+        left, top = x + 190, bottom - 54
+        c.create_image(left, top, image=self.pic["btn_main"], anchor="nw", tags="news")
+        c.create_text(left + 59, top + 18, text=T["gotit"], fill=BG, font=(FONT, -13, "bold"), tags="news")
+        self.clickable((left, top, left + 119, top + 36), self.close_news, "news")
 
     def clickable(self, box, action, tag):
         self.targets.append((tag, box, action))
@@ -193,10 +239,34 @@ class App(tk.Tk):
         if self.update:
             box = (LEFT, y + 82, LEFT + 500, y + 106)
             c.create_rectangle(*box, fill=WARN, outline="", tags="button")
-            c.create_text(LEFT + 250, y + 94, text=T["update"].format(self.update), fill=BG, font=(FONT, -13, "bold"),
-                          tags="button")
-            self.clickable(box, lambda: os.startfile(update.PAGE), "button")
+            c.create_text(LEFT + 250, y + 94, text=self.notice(), fill=BG, font=(FONT, -13, "bold"),
+                          tags=("button", "notice"))
+            self.clickable(box, self.get_update, "button")
         c.config(height=max(HEIGHT, y + 110))
+
+    def notice(self):
+        return T["busy"].format(self.update, self.updater.percent) if self.updater else T["update"].format(self.update)
+
+    def get_update(self):
+        if not core.EXE:                        # running from the source code: nothing to swap
+            os.startfile(update.PAGE)
+        elif not self.updater:
+            self.updater = update.Updater(self.update, sys.executable)
+            self.updater.start()
+
+    def finish_update(self):
+        """-> True if the new version has opened and this one must close"""
+        error, ready = self.updater.error, self.updater.state == "ready"
+        if ready:
+            try:
+                update.restart(sys.executable)
+                return True
+            except OSError as e:
+                error = str(e)
+        self.updater = None
+        messagebox.showerror(T["noupdate"], f"{T['noupdate_text']}\n\n{error}")
+        os.startfile(update.PAGE)
+        return False
 
     def off(self):
         # keep choices about mods that are not in the folder right now
@@ -215,7 +285,7 @@ class App(tk.Tk):
 
     def show(self, off):
         """Draw the cards and buttons in the current language."""
-        self.canvas.delete("card")
+        self.canvas.delete("card", "news")
         self.canvas.itemconfig(self.ring, outline="")
         self.switches, self.targets, self.cursor = {}, [], -1
         y = 118
@@ -223,6 +293,10 @@ class App(tk.Tk):
             self.switches[t["id"]] = Switch(self, t, y, t["id"] not in off)
             y += STEP
         self.footer(y + 8)
+        if self.reading:
+            self.news_panel()
+        elif update.VERSION in news.NEWS:       # the version number brings the news back
+            self.clickable((6, HEIGHT - 34, 60, HEIGHT - 4), self.open_news, "version")
         self.language_button()
 
     def changed(self):
@@ -268,7 +342,12 @@ class App(tk.Tk):
         color, text = STATES[self.watcher.state], T[self.watcher.state]
         self.canvas.itemconfig(self.status, text="●  " + text, fill=color)
         self.canvas.itemconfig(self.where, text="PCSX2: " + (self.cfg["pcsx2"] or T["none"]))
-        if self.checker.found != self.update:
+        if self.updater:
+            if self.updater.state != "busy" and self.finish_update():
+                self.close()
+                return
+            self.canvas.itemconfig("notice", text=self.notice())
+        elif self.checker.found != self.update:
             self.update = self.checker.found
             self.show(self.off())
         self.after(200, self.tick)

@@ -262,6 +262,106 @@ Other regions not checked: NTSC-U, NTSC-J (Rockman X8). Addresses below are for 
    its own mods in `mods` once per version (`mods/version.txt`); a file that was different is kept as .bak.
    To release: change `VERSION`, build, publish a GitHub release whose tag is the same number.
 
+16. **Grabs, trading, two vehicles (2026-12-30, launcher 1.2).** From players' reports.
+   - Cause of the swap after a grab: the rescuer becomes the lead and the freed character goes to
+     reserve; the mod then gave the lead pad 1. Now the rescuer gets the other pad and the freed one
+     is called back by itself (RESCUE at 0x207D5C, `RESCUED`).
+   - Holding the tag button 50 frames with both on the field swaps `+0x6D4` (`HOLD`, `FIELD`).
+   - Vehicles are actors too. Rider `+0x491` = index in the manager table 0x8BA7E0+0x524 (-1 on foot).
+     State id = byte at `*(actor+0x7CC)+0xC`: bike 0x34 enter, 0x35 leave, 0x36 reserve, 0x3C dead;
+     flying ride 0x3E, 0x3F, 0x40, 0x41; on foot 0x13 enter, 0x14 leave, 0x15 reserve, 0x18 grabbed.
+     Bike = stage 6 (vtable 0x603730), flying ride = stage 4 (vtable 0x608810).
+   - Patches: join 0x1F1B88 and 0x343E58; vehicle death through table words 0x603948 and 0x608A28;
+     falls through 0x5FDEDC and 0x60837C. In 1.1 the recall mod could lose the partner in these stages.
+
+   | Test (simulated pads, two emulator copies) | Result |
+   |---|---|
+   | Lead grabbed, partner grabbed: both back on the field, same pads, each pad moves its own | pass (grab forced on a normal hit) |
+   | Old 1.1 in the same test | shows the reported bug |
+   | Both stages: L2 brings the second vehicle, each pad moves its own | pass |
+   | Partner dies: mission goes on, L2 revives; lead dies: partner takes over; both dead: Retry screen | pass |
+   | Trade and trade back; co-op off, original tag, co-op on again; vehicles and on foot | pass |
+   | Snow stage: Retry, then L2 brings the second bike | pass |
+   | On foot: call, revive both ways, far partner returns | pass |
+
+   - Not tested: getting off the vehicles by playing (the test jumps do not load the scenery), a vehicle
+     falling in a real pit, a real enemy's grab, either stage from start to end.
+   - PCSX2 closed by itself once (APPCRASH, in recompiled code) when a test forced a jump to area 4 with
+     two bikes; the same sequence did not repeat it in 3 more tries. Cause unknown.
+   - Camera: objects at 0x6DC300 + 0x290*i, active index at 0x61A594. FUN_0017b0a0 draws the frame once,
+     with the active camera, and over 200 functions read that camera. Split screen would need that whole
+     draw twice in half-screen areas, and scenery for a partner who is far from the lead. Not attempted.
+   The first time a new version opens, the launcher shows `launcher/news.py` over the cards (`seen` in
+   `config.json`); clicking the version number brings it back. Add an entry there with each release.
+
+17. **Self-update (2026-12-30, launcher 1.2).** Clicking the notice makes `launcher/update.py` read the
+   latest release from GitHub's API, download its .zip, compare the SHA-256 GitHub gives, rename the
+   running .exe to `.old`, put the new one in its place, open it and close. The new one deletes `.old`.
+   Each release must have exactly one .zip with exactly one .exe inside.
+
+   | Test | Result |
+   |---|---|
+   | Real packed 1.2 replaced itself with a fake 1.3 from a local server; folder with accent and `&`; choices kept | pass, 4 s |
+   | Damaged file, no SHA-256, other address, two zips, no .exe, server error, no internet, locked file, Windows refusing the new .exe | pass, old .exe intact |
+   | Download of the published release from GitHub | pass |
+
+   - Not tested: antivirus, another PC, a folder that needs administrator rights.
+
+18. **Second round of player reports (2026-12-31, launcher 1.3).** A player finished the game on 1.2 and
+   listed what broke. Actor ids in the manager table +0x544: 0 X, 1 Zero, 2 Axl, 6-11 bikes, 12-13 ride
+   armors, 14-19 flying rides, 20-24 the forms Axl copies.
+   - Camera (stages 4, 6 and ride armors) followed the lead only: CAMERA at 0x16D96C moves it as far as
+     needed to show both. Ramps looked at the lead only: RAMP at 0x2C29A4.
+   - Ride Armor: "can I board?" and the area change only knew the lead: BOARD, KEEPRIDE.
+   - Axl's copy went to the lead, the light capsule only saw the lead: DNA, CAPSULE, NEWX.
+   - Trials of stage 1 hold only the lead in the air: TRIAL at 0x2DBCD8 and 0x2DBCE8 hold every player.
+   - Intro: leaving an area before the story scene left the wrong team, and the next room crashed the
+     emulator. STORY at 0x2489D8 does what the scene would have done. When one character is alone, either
+     controller moves them (label `alone` in PADS).
+   - Pause menu: it opens only when the lock counter at 0x851504 is 0. When both players fell in the same
+     frame both failed the mission, which locked it twice, and Retry unlocks it once. Now only the lead
+     fails (DECIDE, DECIDEV). The report was about Lumine's second form; it was reproduced in stage 8, and
+     that boss was not played, so the link to that fight is a guess.
+   - New assembler instructions: `max.s`, `min.s`.
+
+   | Test (simulated pads, two emulator copies on a hidden desktop) | Result |
+   |---|---|
+   | Old build: both fall together, Retry, Start | pause does not open (the reported bug) |
+   | New build: same frame three times, 17, 34 and 500 ms apart, both orders; bikes; flying rides | pause opens |
+   | Partner and lead die and are revived in turns; the lead dies while the partner returns | pause opens |
+   | Double Attack with the partner in reserve and on the field (hit forced) | pass; the partner goes to reserve, L2 calls them |
+   | Intro, four ways through the doors (no scene, middle of it, traded characters, first area) | right team, no crash |
+   | Trial with floating (second one), L2 in the middle | both float, each pad moves its own |
+   | Ride Armor: both board, move, get out (up + jump), swap, one destroyed, next area, both die, Retry | pass |
+   | Copy power with player 2 | pass |
+   | Light capsule with player 2 | only the talk was tested; putting the armor on froze, see 19 |
+   | Camera on flying rides, photos in 4 directions; bikes; ramps with either or both players | pass |
+   | Earlier tests: call, revive, trade, co-op off and on, grab of the lead (forced) | pass |
+
+   - Not tested this round: grab of the partner (the test could not get an enemy to do it; it passed in 1.2),
+     finishing a trial with two players, the other trials with two players, Lumine, any stage from start to end.
+
+19. **Armor freeze and Axl's camera (2026-12-31, launcher 1.3.1).** Reported by the same player.
+   - 1.3 froze when X put on any armor, with co-op on or off. Cause: NEWX saved `ra` in the delay slot of
+     its own call, so it returned to itself forever. The 1.3 test had stopped when Dr. Light's talk ended
+     (capsule state 7) and never walked X in (states 8 to 15): the "pass" in 18 was wrong.
+     `modkit.py` now refuses a call whose next instruction uses `ra`.
+   - While Axl is in a copied body (`+0x499` is not -1) he is the lead, so the camera goes with him, and
+     nobody is brought back for being far (`COPY`). The pads do not change. The roles go back at the end.
+
+   | Test (simulated pads, two emulator copies on a hidden desktop) | Result |
+   |---|---|
+   | 1.3 in the full capsule scene | freezes at state 9 (the reported bug); 1.2 does not |
+   | Full scene: X on pad 1 and on pad 2, partner idle and partner moving, jumping, pressing L2 | pass, X armored, each pad moves its own |
+   | Capsule kinds 0, 1, 3, 6, 7 forced in stage 3 | no freeze; with 6 both landed on the wrong floor, a kind that belongs to another stage |
+   | X with Axl: only the moment that froze, forced in the intro stage | pass; X is not drawn there, the same with co-op off |
+   | X armored dies, L2 revives him; X alone in the capsule, then L2; pause menu | pass |
+   | Copy walks 10 units away: camera follows; ends by L2 and by time; copy dies; X dies meanwhile | roles, pads and pause menu right |
+
+   - Checked again with this version, all pass: trade on bikes and flying rides, Ride Armor, both dying,
+     intro, Sunflower trial 1, ramps, copy power, grabbed lead, grabbed partner (roles swapped by the test).
+   - Not tested: a capsule in its own room, kinds 2, 4, 5 and 8, the complete armor sets, the places only a copy fits in.
+
 ## Derived (reasoning, not tested)
 
 - Overlapping characters are pushed apart to 0.989 units (seen once): probably body collision.
@@ -271,8 +371,7 @@ Other regions not checked: NTSC-U, NTSC-J (Rockman X8). Addresses below are for 
 
 ## Unknowns
 
-- Only one boss tested. Other bosses, mid-bosses, ride chaser / ride armor stages, real
-  bottomless pits, Double Attack with both on the field, other armors: none tested.
+- Only one boss tested. Other bosses, mid-bosses, real bottomless pits, other armors: none tested.
 - No stage was played from start to end with the mod.
 - Two physical controllers, and any remote-play program: not tested.
 - Why PINE fails to bind on v1.7.5416.

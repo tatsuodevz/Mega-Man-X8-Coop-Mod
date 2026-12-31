@@ -12,7 +12,8 @@ Mod file format (see mods/LEIA-ME.md):
     @code <NAME>                a routine; the address is chosen here
     @at <address>               instructions written over the game's own
 Extra instructions: `ifoff reg, id, label`, `lwv reg, VAR`, `swv reg, VAR, tmp`, and for
-floats `lwcv freg, VAR, tmp`, `swcv freg, VAR, tmp`.
+floats `lwcv freg, VAR, tmp`, `swcv freg, VAR, tmp`. `word NAME` writes a routine's address
+(for the game's function tables).
 """
 import glob
 import os
@@ -97,6 +98,8 @@ def encode(pc, s, labels, sym):
         return int(x[1:])
     if op == "nop":
         return 0
+    if op == "word":                    # data, or the address of a routine
+        return sym["code " + a[0]] if "code " + a[0] in sym else int(a[0], 0)
     if op == "jr":
         return R[a[0]] << 21 | 8
     if op == "jalr":
@@ -129,9 +132,9 @@ def encode(pc, s, labels, sym):
         return code << 26 | R[reg[:-1]] << 21 | rt << 16 | int(off, 0) & 0xFFFF
     if op == "mtc1":
         return 0x11 << 26 | 4 << 21 | R[a[0]] << 16 | fr(a[1]) << 11
-    if op in ("add.s", "sub.s", "mul.s", "div.s"):
+    if op in ("add.s", "sub.s", "mul.s", "div.s", "max.s", "min.s"):
         return 0x46000000 | fr(a[2]) << 16 | fr(a[1]) << 11 | fr(a[0]) << 6 | \
-            {"add.s": 0, "sub.s": 1, "mul.s": 2, "div.s": 3}[op]
+            {"add.s": 0, "sub.s": 1, "mul.s": 2, "div.s": 3, "max.s": 0x28, "min.s": 0x29}[op]
     if op == "sqrt.s":                  # R5900 encoding: the operand is in ft
         return 0x46000004 | fr(a[1]) << 16 | fr(a[0]) << 6
     if op == "cvt.s.w":
@@ -213,6 +216,13 @@ def build(mods_dir):
                 raise ModError(f"{title} and {used[addr]} both change {addr:#x}")
             used[addr] = title
             words.append((addr, w, f"{title}: {s}"))
+    by_addr = {addr: w for addr, w, _ in words}
+    for addr, w, text in words:                 # a call overwrites ra before its delay slot runs
+        slot = by_addr.get(addr + 4)
+        if slot is None or not (w >> 26 == 3 or (w >> 26 == 0 and w & 63 == 9)):
+            continue
+        if 31 in (slot >> 21 & 31, slot >> 16 & 31) or (slot >> 26 == 0 and slot >> 11 & 31 == 31):
+            raise ModError(f"{text}: the next instruction uses ra, which the call already changed")
     ident = repr([(a, w) for a, w, _ in words]) + repr([t["id"] for t in toggles])
     return {"toggles": toggles, "words": words, "build": zlib.crc32(ident.encode()) or 1}
 

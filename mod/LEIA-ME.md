@@ -17,6 +17,10 @@ Sem o launcher: copie `SLES-52988_AA3F4F82.pnach` para a pasta `cheats` do PCSX2
 - **L2 em qualquer controle** traz o parceiro para o lado do titular.
 - **Se um morrer, o outro aperta L2** e ele volta com metade da vida.
 - Se o parceiro ficar longe ou preso atrás de uma porta, L2 também o traz.
+- **Se um inimigo agarrar um de vocês, o outro aperta L2** e solta. Cada um continua com o seu personagem.
+- **Segurar L2 por 1 segundo**, com os dois em campo, troca os personagens entre os controles.
+- Nas fases de moto (neve) e de nave (Gigabolt), **L2** traz um segundo veículo.
+- **Ride Armor:** pule em cima para entrar; **cima + pulo** faz sair. Cada jogador pode ter o seu.
 - Retry Chips não acabam.
 - No PCSX2, cada botão do controle 2 deve ter só o segundo controle. Se aparecer
   `SDL-1 & SDL-0`, o jogador 2 não funciona.
@@ -37,6 +41,6 @@ O jogo só tem cenário onde a câmera normal mostra. Fora disso aparece céu ou
 
 ## Ainda não testado
 
-Uma fase inteira do começo ao fim, outros chefes além do Optic Sunflower, fases de moto e
-de armadura, Double Attack, dois controles físicos. Faça uma cópia do memory card antes de
+Uma fase inteira do começo ao fim, outros chefes além do Optic Sunflower, o momento de descer
+das motos e naves, dois controles físicos. Faça uma cópia do memory card antes de
 jogar com um save importante.
